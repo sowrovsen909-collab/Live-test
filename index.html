@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="bn">
 <head>
 <meta charset="UTF-8">
@@ -236,15 +235,25 @@ body{background:var(--bg);color:var(--tx);overflow:hidden}
 
     <div class="grp">
       <b>④ Google Drive — অটো আপলোড (Number 1, 2, 3 …)</b>
-      <label class="f"><span>OAuth Client ID</span><input id="driveClient" type="password" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></label>
       <div class="fgrid">
-        <label class="f"><span>Stock Media Folder ID (ঐচ্ছিক)</span><input id="mediaFolder" type="text" placeholder="খালি = অটো ফোল্ডার"></label>
-        <label class="f"><span>Voice Folder ID (ঐচ্ছিক)</span><input id="voiceFolder" type="text" placeholder="খালি = অটো ফোল্ডার"></label>
+        <label class="f"><span>OAuth Client ID</span><input id="driveClient" type="password" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></label>
+        <label class="f"><span>Google API Key (Picker API-এর জন্য)</span><input id="driveApiKey" type="password" placeholder="AIza…" autocomplete="off"></label>
+      </div>
+      <div class="fgrid">
+        <label class="f"><span>Stock Media Folder Link (ঐচ্ছিক)</span><input id="mediaFolder" type="url" placeholder="https://drive.google.com/drive/folders/…"></label>
+        <label class="f"><span>Voice Folder Link (ঐচ্ছিক)</span><input id="voiceFolder" type="url" placeholder="https://drive.google.com/drive/folders/…"></label>
+      </div>
+      <div class="fgrid">
+        <button class="btn gh sm" id="mediaPick" type="button">🖼 Picker — Stock Media ফোল্ডার</button>
+        <button class="btn gh sm" id="voicePick" type="button">🎙 Picker — Voice ফোল্ডার</button>
       </div>
       <div class="snote">
-        ছবি/ভিডিও → <b>Sowrov AI HUB / Stock Media</b>,
-        ভয়েস → <b>Sowrov AI HUB / Voice</b>।
+        ফোল্ডার <b>লিঙ্ক</b> পেস্ট করুন অথবা Picker বাটনে ট্যাপ করে
+        Drive থেকে সরাসরি ফোল্ডার বাছুন।
+        ছবি/ভিডিও → <b>Stock Media</b>, ভয়েস → <b>Voice</b>।
         খালি রাখলে অ্যাপ নিজেই ফোল্ডার বানাবে।
+        Permission <b>একবারই</b> চাইবে — token ব্রাউজারে সেভ থাকে,
+        পরেরবার থেকে অটো সংযুক্ত হয়, আর consent screen আসে না।
       </div>
     </div>
 
@@ -270,7 +279,7 @@ body{background:var(--bg);color:var(--tx);overflow:hidden}
     <div class="storewarn">
       একই browser ও একই site address ব্যবহার করুন।
       Clear site data, incognito session শেষ হওয়া, browser storage eviction
-      অথবা ডিভাইস বদলালে স্থানীয় History নাও থাকতে পারে।
+      অথবা ডিভাইস বদলালে স্থানীয় History নাও থাকতে পারে।
     </div>
   </div>
 </div>
@@ -335,7 +344,7 @@ const DEF={
   PEXELS:'',PIXABAY:'',UNSPLASH:'',EUROPEANA:'',
   M1:'',M2:'',W1:'',W2:'',PROXY:'',
   V1:'',V2:'',V3:'',V4:'',V5:'',
-  DRIVE_CLIENT:'',MEDIA_FOLDER:'',VOICE_FOLDER:''
+  DRIVE_CLIENT:'',DRIVE_API:'',MEDIA_FOLDER:'',VOICE_FOLDER:''
 };
 
 let CFG={...DEF};
@@ -373,7 +382,8 @@ const UI={
   UNSPLASH:'aUnsplash',EUROPEANA:'aEuropeana',
   M1:'m1',M2:'m2',W1:'w1',W2:'w2',PROXY:'proxy',
   V1:'v1',V2:'v2',V3:'v3',V4:'v4',V5:'v5',
-  DRIVE_CLIENT:'driveClient',MEDIA_FOLDER:'mediaFolder',VOICE_FOLDER:'voiceFolder'
+  DRIVE_CLIENT:'driveClient',DRIVE_API:'driveApiKey',
+  MEDIA_FOLDER:'mediaFolder',VOICE_FOLDER:'voiceFolder'
 };
 
 function fillSettings(){
@@ -403,6 +413,7 @@ function saveSettings(){
   if(oldClient!==CFG.DRIVE_CLIENT){
     DRV.tok='';
     DRV.exp=0;
+    clearTok();
     DRV.rootId='';
     DRV.folder={media:'',voice:''};
     DRV.synced={media:false,voice:false};
@@ -4358,6 +4369,7 @@ async function generateFluxImage(plan,setStatus){
 
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
 const NUMS_LS='sowov_hub_nums_v1';
+const TOK_LS='sowov_hub_tok_v1';
 
 const DRV={
   tok:'',
@@ -4373,6 +4385,29 @@ const DRV={
 
 const driveConfigured=()=>!!String(CFG.DRIVE_CLIENT||'').trim();
 const driveReadyNow=()=>!!DRV.tok&&Date.now()<DRV.exp-30000;
+
+/* Token cache — permission একবার দিলেই পরে আর জিজ্ঞেস করবে না */
+function loadTok(){
+  try{
+    const s=JSON.parse(localStorage.getItem(TOK_LS)||'null');
+    if(s&&s.tok&&Number(s.exp)>Date.now()+60000){
+      DRV.tok=s.tok;
+      DRV.exp=Number(s.exp);
+    }
+  }catch(e){}
+}
+
+function saveTok(){
+  try{
+    localStorage.setItem(TOK_LS,JSON.stringify({tok:DRV.tok,exp:DRV.exp}));
+  }catch(e){}
+}
+
+function clearTok(){
+  try{
+    localStorage.removeItem(TOK_LS);
+  }catch(e){}
+}
 
 function loadNums(){
   try{
@@ -4437,6 +4472,14 @@ async function driveToken(force=false){
   }
 
   if(!force&&driveReadyNow())return DRV.tok;
+
+  if(force){
+    /* ভুল বা মেয়াদোত্তীর্ণ token বাদ — consent screen জোর করে আসবে না */
+    DRV.tok='';
+    DRV.exp=0;
+  }
+
+  if(driveReadyNow())return DRV.tok;
   if(DRV.tokenPromise)return DRV.tokenPromise;
 
   DRV.tokenPromise=(async()=>{
@@ -4460,6 +4503,7 @@ async function driveToken(force=false){
           if(response?.access_token){
             DRV.tok=response.access_token;
             DRV.exp=Date.now()+Number(response.expires_in||3600)*1000;
+            saveTok();
             updateDrvBtn();
             finish(resolve,DRV.tok);
           }else{
@@ -4481,7 +4525,8 @@ async function driveToken(force=false){
         new Error('Google popup সাড়া দেয়নি — popup Allow করুন')
       ),180000);
 
-      client.requestAccessToken({prompt:force?'consent':''});
+      /* prompt:'' — আগে অনুমতি দেওয়া থাকলে নিঃশব্দে token পায় */
+      client.requestAccessToken({prompt:''});
     });
   })();
 
@@ -4503,6 +4548,7 @@ async function driveFetch(url,options={},retry=false){
   if(response.status===401&&!retry){
     DRV.tok='';
     DRV.exp=0;
+    clearTok();
     updateDrvBtn();
 
     const refreshed=await driveToken(true);
@@ -4519,8 +4565,20 @@ async function driveFetch(url,options={},retry=false){
   return response;
 }
 
-function driveEscape(s){
-  return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+/* Folder Link → Folder ID */
+function folderIdFromLink(v){
+  const s=String(v||'').trim();
+  if(!s)return '';
+
+  const m1=s.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([A-Za-z0-9_-]+)/i);
+  if(m1)return m1[1];
+
+  const m2=s.match(/drive\.google\.com\/(?:open\?|file\/d\/|uc\?)[^>]*?id=([A-Za-z0-9_-]+)/i);
+  if(m2)return m2[1];
+
+  if(/^[A-Za-z0-9_-]{15,}$/.test(s))return s;
+
+  return '';
 }
 
 async function driveFindFolder(name,parentId){
@@ -4577,9 +4635,9 @@ async function driveFolder(kind){
 
   if(DRV.folder[kind])return DRV.folder[kind];
 
-  const custom=String(
-    kind==='voice'?CFG.VOICE_FOLDER:CFG.MEDIA_FOLDER
-  ).trim();
+  const custom=folderIdFromLink(
+    String(kind==='voice'?CFG.VOICE_FOLDER:CFG.MEDIA_FOLDER).trim()
+  );
 
   if(custom){
     const folder=await driveCheckFolder(custom);
@@ -4590,8 +4648,8 @@ async function driveFolder(kind){
     }
 
     throw new Error(
-      'দেওয়া '+kind+' Folder ID accessible নয়। '+
-      'Folder ID ও Google account পরীক্ষা করুন।'
+      'দেওয়া '+kind+' Folder Link accessible নয়। '+
+      'Link ও Google account পরীক্ষা করুন।'
     );
   }
 
@@ -4889,7 +4947,8 @@ function renderDriveBox(card,job,onDone){
       b.textContent='Google অনুমতি…';
 
       try{
-        await driveToken(true);
+        /* নিঃশব্দে সংযোগ — consent screen আর দেখাবে না */
+        await driveToken(false);
         b.remove();
         await start();
       }catch(e){
@@ -4904,6 +4963,84 @@ function renderDriveBox(card,job,onDone){
   }
 
   return box;
+}
+
+/* ===================== GOOGLE PICKER ===================== */
+
+let pickerApiPromise=null;
+
+function loadPickerApi(){
+  if(window.google?.picker)return Promise.resolve();
+  if(pickerApiPromise)return pickerApiPromise;
+
+  pickerApiPromise=new Promise((resolve,reject)=>{
+    const start=()=>{
+      gapi.load('picker',{callback:()=>resolve()});
+    };
+
+    if(window.gapi){
+      start();
+      return;
+    }
+
+    const s=document.createElement('script');
+    s.src='https://apis.google.com/js/api.js';
+    s.async=true;
+    s.defer=true;
+    s.onload=start;
+    s.onerror=()=>{
+      pickerApiPromise=null;
+      reject(new Error('Picker script লোড হয়নি'));
+    };
+    document.head.appendChild(s);
+  });
+
+  return pickerApiPromise;
+}
+
+async function pickDriveFolder(kind){
+  const apiKey=String(CFG.DRIVE_API||'').trim();
+
+  if(!driveConfigured()){
+    toast('আগে ④ ঘরে OAuth Client ID দিন');
+    return '';
+  }
+
+  if(!apiKey){
+    toast('Picker-এর জন্য ④ ঘরে Google API Key দিন');
+    return '';
+  }
+
+  const token=await driveToken(false);
+  await loadPickerApi();
+
+  return await new Promise((resolve,reject)=>{
+    const view=new google.picker.DocsView()
+      .setIncludeFolders(true)
+      .setMimeTypes('application/vnd.google-apps.folder')
+      .setSelectFolderEnabled(true);
+
+    const picker=new google.picker.PickerBuilder()
+      .addView(view)
+      .enableFeature(google.picker.Feature.NAV_HIDDEN)
+      .setDeveloperKey(apiKey)
+      .setOAuthToken(token)
+      .setAppId(String(CFG.DRIVE_CLIENT||'').trim())
+      .setCallback(data=>{
+        if(data.action===google.picker.Action.PICKED){
+          const doc=data.docs?.[0];
+          resolve(doc?.id?
+            'https://drive.google.com/drive/folders/'+doc.id:'');
+        }else if(data.action===google.picker.Action.CANCEL){
+          resolve('');
+        }else if(data.action===google.picker.Action.ERROR){
+          reject(new Error('Picker error'));
+        }
+      })
+      .build();
+
+    picker.setVisible(true);
+  });
 }
 
 /* ===================== MEDIA CARD ===================== */
@@ -5650,6 +5787,30 @@ $('setBack').onclick=e=>{
   if(e.target===$('setBack'))closeSettings();
 };
 
+$('mediaPick').onclick=async()=>{
+  try{
+    const link=await pickDriveFolder('media');
+    if(link){
+      $('mediaFolder').value=link;
+      toast('Stock Media ফোল্ডার বাছাই হয়েছে ✓ — সেভ চাপুন');
+    }
+  }catch(e){
+    toast('Picker ব্যর্থ: '+e.message);
+  }
+};
+
+$('voicePick').onclick=async()=>{
+  try{
+    const link=await pickDriveFolder('voice');
+    if(link){
+      $('voiceFolder').value=link;
+      toast('Voice ফোল্ডার বাছাই হয়েছে ✓ — সেভ চাপুন');
+    }
+  }catch(e){
+    toast('Picker ব্যর্থ: '+e.message);
+  }
+};
+
 $('histBtn').onclick=()=>{
   if(!bootReady){
     toast('History লোড হচ্ছে');
@@ -5713,8 +5874,8 @@ $('drvBtn').onclick=async()=>{
   }
 
   try{
-    toast('Google অনুমতি চাওয়া হচ্ছে…');
-    await driveToken(true);
+    toast('Google সংযোগ হচ্ছে…');
+    await driveToken(false);
     toast('☁ Drive সংযুক্ত ✓');
   }catch(e){
     toast('Drive সংযোগ ব্যর্থ: '+e.message);
@@ -5749,6 +5910,7 @@ window.addEventListener('beforeunload',e=>{
 window.addEventListener('load',async()=>{
   loadCfg();
   loadNums();
+  loadTok();
 
   fillSettings();
   renderWelcome();
