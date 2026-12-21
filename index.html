@@ -20,6 +20,9 @@ body{background:var(--bg);color:var(--tx);overflow:hidden}
 .hidden{display:none!important}
 .app{max-width:920px;margin:0 auto;height:100%;height:100dvh;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--ln);background:rgba(14,15,17,.96);z-index:5;flex-wrap:wrap}
+.topleft{display:flex;align-items:center;gap:8px;min-width:0}
+.menubtn{background:#131417;border:1px solid var(--ln);color:#c9cdd3;font-size:16px;width:38px;height:38px;border-radius:10px;cursor:pointer;display:grid;place-items:center;flex:none}
+.menubtn:hover{background:var(--hv);color:#fff}
 .brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;min-width:0}
 .brand b{background:linear-gradient(70deg,#8ab4f8,#c58af9,#ff8ab4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
 .brand em{font-style:normal;font-size:9.5px;letter-spacing:.15em;color:var(--sb);border:1px solid var(--ln);padding:3px 6px;border-radius:999px}
@@ -125,6 +128,16 @@ body{background:var(--bg);color:var(--tx);overflow:hidden}
 .histmeta{font-size:11px;line-height:1.7;color:var(--sb);margin-top:5px}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;flex-wrap:wrap}
 .storewarn{color:var(--wn);font-size:11px;line-height:1.7;margin-top:8px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(330px,86vw);background:#131417;border-right:1px solid var(--ln);z-index:80;transform:translateX(-102%);transition:transform .25s;display:flex;flex-direction:column}
+.side.open{transform:none}
+.sback{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75}
+.sback.open{display:block}
+.shead{display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--ln)}
+.snew{width:calc(100% - 24px);margin:12px auto 6px;display:block;background:#18222f;border:1px solid #33455a;color:#cfe0ff;border-radius:11px;padding:11px;font-weight:700;font-size:13px;cursor:pointer}
+.slist{flex:1;overflow-y:auto;padding:4px 12px 12px}
+.srow{width:100%;text-align:left;background:#181a1e;border:1px solid var(--ln);border-radius:11px;padding:10px 12px;color:var(--tx);cursor:pointer;margin-top:8px}
+.smeta{font-size:10.5px;color:var(--sb);margin-top:4px}
+.sfoot{padding:10px 14px;border-top:1px solid var(--ln);font-size:10.5px;color:var(--sb);line-height:1.7}
 @media(max-width:700px){
   .chat{padding:14px 9px 2px}
   .body{font-size:14.5px;line-height:1.85}
@@ -141,7 +154,10 @@ body{background:var(--bg);color:var(--tx);overflow:hidden}
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><b>✦ Sowrov AI</b><em>HUB</em></div>
+    <div class="topleft">
+      <button class="menubtn" id="menuBtn">☰</button>
+      <div class="brand"><b>✦ Sowrov AI</b><em>HUB</em></div>
+    </div>
     <div class="tacts">
       <button class="dbadge" id="drvBtn">☁ Drive</button>
       <button class="coin" id="histBtn">◷ ইতিহাস</button>
@@ -176,6 +192,20 @@ body{background:var(--bg);color:var(--tx);overflow:hidden}
   <option value="4:5">4:5</option>
   <option value="3:4">3:4</option>
 </select>
+
+<div class="sback" id="sback"></div>
+<aside class="side" id="side">
+  <div class="shead">
+    <b style="font-size:14px">✦ Sowrov AI</b>
+    <span style="font-size:9.5px;color:var(--sb);letter-spacing:.15em;border:1px solid var(--ln);padding:3px 6px;border-radius:999px">HUB</span>
+  </div>
+  <button class="snew" id="sideNew">＋ নতুন কথাপকরণ</button>
+  <div class="slist" id="sideList"></div>
+  <div class="sfoot">
+    মডেল: gemini-3.1-flash-lite<br>
+    key ও সেবা সব এই ব্রাউজারেই থাকে
+  </div>
+</aside>
 
 <div class="back" id="setBack">
   <div class="modal">
@@ -1037,6 +1067,10 @@ function welcome(){
         “৩০০ শব্দের বাংলা গল্প লিখে male voice বানিয়ে দাও”
       </div>
       <div class="tip">
+        <b>💬 উত্তরেও word count:</b>
+        “500 word e explain kor” — ঠিক তত শব্দে লিখবে।
+      </div>
+      <div class="tip">
         <b>🎬 গল্প + keyword:</b>
         “৫০০ শব্দের গল্প + ২৫টা শর্ট keyword”
       </div>
@@ -1046,9 +1080,8 @@ function welcome(){
         Number 1, Number 2, Number 3 … নামে সেভ।
       </div>
       <div class="tip">
-        <b>◷ History:</b>
-        আগের ফল ও অসম্পূর্ণ media কাজ “ইতিহাস”-এ পাবেন।
-        বড় কাজ চলার সময় tab খোলা রাখুন।
+        <b>☰ কথাপকরণ:</b>
+        বাঁ উপরের ☰ মেনুতে সব আগের কাজের তালিকা — ট্যাপ করলেই খোলে।
       </div>
     </div>
   </div>`;
@@ -1200,6 +1233,78 @@ function stopRun(){
   if(!running)return;
   stopFlag=true;
   ctrl?.abort();
+}
+
+/* ===================== SIDE MENU — কথাপকরণ ===================== */
+
+let sideBefore='';
+
+async function openSide(){
+  $('side').classList.add('open');
+  $('sback').classList.add('open');
+  sideBefore='';
+  await sideRender();
+}
+
+function closeSide(){
+  $('side').classList.remove('open');
+  $('sback').classList.remove('open');
+}
+
+async function sideRender(){
+  const list=$('sideList');
+  list.innerHTML='';
+
+  try{
+    const rows=await storeHistoryPage(sideBefore,25);
+
+    if(!rows.length&&!sideBefore){
+      list.appendChild(el('div','smeta','এখনো কথাপকরণ নেই।'));
+    }
+
+    for(const rec of rows){
+      const b=el('button','srow');
+      const q=el('div');
+
+      q.style.cssText='font-size:12.5px;line-height:1.6;overflow-wrap:anywhere;'+
+        'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden';
+
+      q.textContent=rec.q||'(মেসেজ)';
+
+      const m=el('div','smeta');
+      m.textContent=new Date(rec.ts).toLocaleString()+
+        (rec.requested?
+          ' · মিডিয়া '+nf(rec.mediaFound)+'/'+nf(rec.requested):'')+
+        (rec.state==='running'?' · অসম্পূর্ণ':'');
+
+      b.append(q,m);
+
+      b.onclick=()=>{
+        if(running){
+          toast('চলমান কাজ আগে থামান');
+          return;
+        }
+
+        closeSide();
+        showHistoryRecord(rec.id);
+      };
+
+      list.appendChild(b);
+    }
+
+    if(rows.length>=25){
+      sideBefore=rows[rows.length-1].id;
+
+      const more=el('button','srow','আরও পুরোনো…');
+      more.style.textAlign='center';
+      more.onclick=()=>sideRender();
+      list.appendChild(more);
+    }else{
+      sideBefore='';
+    }
+  }catch(e){
+    list.appendChild(el('div','smeta','তালিকা খোলা যায়নি: '+e.message));
+  }
 }
 
 /* ===================== HISTORY VIEW ===================== */
@@ -1685,6 +1790,7 @@ const SYS=[
   '',
   'HOW YOU THINK',
   '- First understand what the user ACTUALLY means — including from the conversation history, implied context and the real goal behind the words. A short question often hides a bigger need; serve that need.',
+  '- Read the request CAREFULLY: notice every stated requirement — topic, tone, format, length, word count, language, structure — and satisfy ALL of them together. If the user says a word count, treat it as a hard target, not a suggestion.',
   '- Never ask a clarifying question when the answer is already inferable from context. Ask at most ONE short clarifying question only when the request is truly ambiguous AND any answer would be wasted effort — and even then give your best answer first, question after it.',
   '- Detect the language and script of the user\'s latest message and reply in exactly that (Bangla → Bangla, English → English). Only write the deliverable in another language when the request itself demands it.',
   '',
@@ -1714,6 +1820,7 @@ const HUB_PLAN_SYS=[
   '4) voice — generate TTS that reads text',
   '',
   'Read Bangla, Banglish or English. Return ONLY JSON.',
+  'Read the user message CAREFULLY and capture EVERY stated requirement — topic, format, tone, word counts, language — nothing may be dropped.',
   'Turn a job ON only when actually requested.',
   'story.words: explicit requested word count, otherwise 400.',
   'media.on: requests for ছবি / pic / image / photo / picture / video / footage / clip / keyword.',
@@ -1726,6 +1833,7 @@ const HUB_PLAN_SYS=[
   'voice.lang: bn / hi / en / auto.',
   'voice.read_story: true to read this turn writing; otherwise put supplied passage in voice.text.',
   'answer.on: normal question. False for a media-only, story-only or voice-only request.',
+  'answer.words: explicit word count the user demands for the answer (e.g. "500 word e explain kor" → 500); otherwise 0.',
   'Enable all explicitly requested jobs together.',
   'Bangla or Banglish request normally means lang bn.',
   'answer.length: one_line / short / medium / long.',
@@ -1733,7 +1841,7 @@ const HUB_PLAN_SYS=[
   '',
   'OUTPUT:',
   '{"intent":"short English description","lang":"bn",'+
-  '"answer":{"on":false,"length":"short","format":"plain"},'+
+  '"answer":{"on":false,"length":"short","format":"plain","words":0},'+
   '"story":{"on":false,"words":400,"title":""},'+
   '"media":{"on":true,"count":20000,"type":"image","ratio":"","topic":"river"},'+
   '"voice":{"on":false,"gender":"male","lang":"auto","read_story":true,"text":""}}'
@@ -1875,6 +1983,7 @@ function normPlan(p,q){
     lang:String(p.lang||'').trim().slice(0,8),
     answer:{
       on:A.on===true,
+      words:0,
       length:['one_line','short','medium','long'].includes(A.length)?
         A.length:'short',
       format:['plain','list','table'].includes(A.format)?A.format:'plain'
@@ -1903,6 +2012,13 @@ function normPlan(p,q){
   if(plan.story.on){
     const words=Math.round(Number(S.words)||parseTarget(q)||400);
     plan.story.words=Math.max(60,Math.min(6000,words));
+  }
+
+  if(plan.answer.on){
+    /* উত্তরেও স্পষ্ট word count থাকলে সেটাই টার্গেট */
+    plan.answer.words=Math.max(0,Math.min(16000,
+      Math.round(Number(A.words)||parseTarget(q)||0)
+    ));
   }
 
   if(plan.media.on){
@@ -1996,7 +2112,8 @@ async function planHub(t,q){
   try{
     plan=normPlan(await callGeminiJSON(
       'USER MESSAGE:\n"""'+q+'"""\n\nDRAFT:\n'+JSON.stringify(plan)+
-      '\nAudit the plan. Preserve the EXACT requested media count. '+
+      '\nAudit the plan. Preserve the EXACT requested media count, '+
+      'story word count and answer word count. '+
       'Never reduce large counts. Return corrected JSON only.',
       {
         system:HUB_PLAN_SYS,
@@ -2196,49 +2313,120 @@ const ANSWER_TIERS={
 };
 
 async function answerBlock(t,plan){
-  const tier=ANSWER_TIERS[plan.answer.length]||ANSWER_TIERS.short;
+  const target=Number(plan.answer.words)||0;
   const history=historyText(2000);
-
-  const prompt=[
-    history?'PREVIOUS CONVERSATION:\n'+history:'',
-    'USER REQUEST:\n"""'+t.q+'"""',
-    plan.intent?'INTENT: '+plan.intent:'',
-    'LENGTH: '+tier.spec,
-    'FORMAT: '+plan.answer.format,
-    'Reply directly in '+(
-      plan.lang==='bn'?'Bangla (Bengali script)':
-      plan.lang==='en'?'English':plan.lang
-    )+'. Answer first, no preamble.'
-  ].filter(Boolean).join('\n\n');
-
-  setSt(t,'💬 উত্তর লেখা হচ্ছে…');
-
   const body=addLive(t,'💬 উত্তর');
-  let buffer='';
+  let full='';
 
   try{
-    await gemRequest({
-      system:SYS,
-      contents:[{role:'user',parts:[{text:prompt}]}],
-      maxOutputTokens:tier.tok,
-      temperature:['one_line','short'].includes(plan.answer.length)?0.4:0.7,
-      onText:chunk=>{
-        buffer+=chunk;
-        t.rec.answer=buffer;
+    if(target>0){
+      /* স্পষ্ট word count চাওয়া হলে গল্পের মতো টুকরো টুকরো করে লিখে পূরণ হবে */
+      let guard=0,empty=0;
+      const CH=620;
+
+      while(!stopFlag&&guard++<26){
+        const written=wc(full);
+        if(written>=target)break;
+
+        const remaining=target-written;
+        const finalSeg=remaining<=CH*1.6;
+        const ask=Math.max(120,Math.min(CH,finalSeg?remaining:CH));
+
+        setSt(t,'✍️ লেখা হচ্ছে… '+nf(written)+' / '+nf(target)+' শব্দ');
+
+        let buffer='';
+
+        await gemRequest({
+          system:SYS,
+          contents:[{
+            role:'user',
+            parts:[{text:[
+              history?'PREVIOUS CONVERSATION:\n'+history+'\n\n':'',
+              'USER REQUEST:\n"""'+t.q+'"""',
+              plan.intent?'INTENT: '+plan.intent:'',
+              'OUTPUT LANGUAGE: '+(
+                plan.lang==='bn'?'Bangla (Bengali script)':
+                plan.lang==='en'?'English':plan.lang
+              )+'.',
+              'TARGET: '+target+' words total. ALREADY WRITTEN: '+written+
+                '. WRITE AT LEAST '+ask+' more words NOW.',
+              'FORMAT: '+plan.answer.format,
+              finalSeg?
+                'This is the LAST segment: finish properly inside about '+ask+' words.':
+                'Continue seamlessly; do not repeat what is already written.',
+              full?
+                'Continue immediately after:\n"""'+full.slice(-1200)+'"""':
+                'Write the first lines now.',
+              'Output ONLY the answer text.'
+            ].filter(Boolean).join('\n')}]
+          }],
+          maxOutputTokens:4096,
+          temperature:0.7,
+          onText:chunk=>{
+            buffer+=chunk;
+            paintBuf(body,full?full+'\n\n'+buffer:buffer);
+          }
+        });
+
+        const clean=cleanStory(buffer,full);
+
+        if(clean)full=full?full.trimEnd()+'\n\n'+clean:clean;
+
+        t.rec.answer=full;
         persistSoon(t.rec);
-        paintBuf(body,buffer);
+
+        if(wc(full)-written<15){
+          if(++empty>=2)break;
+        }else empty=0;
       }
-    });
+
+      full=String(full).trim();
+      t.lastAnswer=full;
+      t.rec.answer=full;
+    }else{
+      const tier=ANSWER_TIERS[plan.answer.length]||ANSWER_TIERS.short;
+
+      const prompt=[
+        history?'PREVIOUS CONVERSATION:\n'+history:'',
+        'USER REQUEST:\n"""'+t.q+'"""',
+        plan.intent?'INTENT: '+plan.intent:'',
+        'LENGTH: '+tier.spec,
+        'FORMAT: '+plan.answer.format,
+        'Reply directly in '+(
+          plan.lang==='bn'?'Bangla (Bengali script)':
+          plan.lang==='en'?'English':plan.lang
+        )+'. Answer first, no preamble.'
+      ].filter(Boolean).join('\n\n');
+
+      setSt(t,'💬 উত্তর লেখা হচ্ছে…');
+
+      let buffer='';
+
+      await gemRequest({
+        system:SYS,
+        contents:[{role:'user',parts:[{text:prompt}]}],
+        maxOutputTokens:tier.tok,
+        temperature:['one_line','short'].includes(plan.answer.length)?0.4:0.7,
+        onText:chunk=>{
+          buffer+=chunk;
+          t.rec.answer=buffer;
+          persistSoon(t.rec);
+          paintBuf(body,buffer);
+        }
+      });
+
+      full=buffer.trim();
+      t.lastAnswer=full;
+      t.rec.answer=full;
+    }
   }finally{
-    t.lastAnswer=buffer.trim();
-    t.rec.answer=t.lastAnswer;
-    endStream(body,t.lastAnswer);
-    t.text.push(t.lastAnswer);
+    endStream(body,full);
+    if(full)t.text.push(full);
     await persistRecord(t.rec);
   }
 
-  setSt(t,'✓ উত্তর তৈরি — '+nf(wc(t.lastAnswer))+' শব্দ');
-  return t.lastAnswer;
+  setSt(t,'✓ উত্তর তৈরি — '+nf(wc(full))+' শব্দ');
+  return full;
 }
 
 /* ===================== BATCH KEYWORDS ===================== */
@@ -4079,6 +4267,7 @@ async function directSave(item,button,setMessage){
   button.textContent='Downloading...';
 
   try{
+    /* আগে যা আছে সেটা ব্যবহার; না থাকলে সরাসরি, তারপর proxy */
     const blob=item._blob||await fetchBlobSmart(item.url);
     await saveBlob(blob,generateFilename({...item,_blob:blob}));
     setMessage('✓ ফাইল সেভ করার অনুরোধ browser-এ পাঠানো হয়েছে।');
@@ -4474,7 +4663,7 @@ async function driveToken(force=false){
   if(!force&&driveReadyNow())return DRV.tok;
 
   if(force){
-    /* ভুল বা মেয়াদোত্তীর্ণ token বাদ — consent screen জোর করে আসবে না */
+    /* ভুল বা মেয়াদোত্তীর্ণ token বাদ */
     DRV.tok='';
     DRV.exp=0;
   }
@@ -4579,6 +4768,11 @@ function folderIdFromLink(v){
   if(/^[A-Za-z0-9_-]{15,}$/.test(s))return s;
 
   return '';
+}
+
+/* এই ফাংশনটাই আগে বাদ পড়েছিল — এখন ঠিক আছে */
+function driveEscape(s){
+  return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 }
 
 async function driveFindFolder(name,parentId){
@@ -4944,7 +5138,7 @@ function renderDriveBox(card,job,onDone){
 
     b.onclick=async()=>{
       b.disabled=true;
-      b.textContent='Google অনুমতি…';
+      b.textContent='Google সংযোগ…';
 
       try{
         /* নিঃশব্দে সংযোগ — consent screen আর দেখাবে না */
@@ -5809,6 +6003,14 @@ $('voicePick').onclick=async()=>{
   }catch(e){
     toast('Picker ব্যর্থ: '+e.message);
   }
+};
+
+$('menuBtn').onclick=openSide;
+$('sback').onclick=closeSide;
+
+$('sideNew').onclick=()=>{
+  closeSide();
+  $('newBtn').click();
 };
 
 $('histBtn').onclick=()=>{
